@@ -654,7 +654,7 @@ code {
 }
 #picker::backdrop { background: rgb(10 8 24 / 0.75); }
 /* 24px margin + 40px padding + 2px border */
-#picker form { display: flex; flex-direction: column; gap: 12px; max-height: calc(100dvh - 66px); }
+#picker .picker-body { display: flex; flex-direction: column; gap: 12px; max-height: calc(100dvh - 66px); }
 #picker h2 { font-family: var(--display); font-size: 1.4rem; margin: 0; }
 #picker-count { margin: 0; color: var(--ink-soft); }
 .picker-grid {

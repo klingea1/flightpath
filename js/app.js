@@ -364,23 +364,29 @@ async function openPicker() {
 }
 
 async function sharePicked() {
+  // Off until this share or download is over, before anything awaits: a
+  // second tap would start a second share (and fall through to downloads).
+  const go = $('picker-go');
+  if (go.disabled) return;
+  go.disabled = true;
   const picked = pickedIndexes();
   const files = (await prepareAll()).filter((_, i) => picked.includes(i));
-  if (!files.length) return;
   if (shareMode === 'share') {
     try {
       await navigator.share({ files, title: `My ${state.year} Flight Path` });
       $('picker').close();
       return;
     } catch (e) {
-      if (e.name === 'AbortError') return; // closed the share sheet; keep the picks
+      // Closed the share sheet (keep the picks), or a share already running.
+      if (e.name === 'AbortError' || e.name === 'InvalidStateError') {
+        go.disabled = false;
+        return;
+      }
       console.error(e);
     }
   }
   // Desktop, or a share that failed: one download per card, spaced out so
   // browsers don't drop any.
-  const go = $('picker-go');
-  go.disabled = true;
   for (const f of files) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(f);
@@ -574,6 +580,7 @@ $('download').addEventListener('click', downloadCard);
 $('share-all').addEventListener('click', openPicker);
 $('picker-grid').addEventListener('change', updatePicker);
 $('picker-go').addEventListener('click', sharePicked);
+$('picker-cancel').addEventListener('click', () => $('picker').close());
 $('picker').addEventListener('close', () => {
   pickerUrls.forEach((u) => URL.revokeObjectURL(u));
   pickerUrls = [];
@@ -590,7 +597,7 @@ $('stage').addEventListener('click', (e) => {
   go(e.clientX - r.left < r.width / 3 ? -1 : 1);
 });
 document.addEventListener('keydown', (e) => {
-  if ($('deck').hidden) return;
+  if ($('deck').hidden || $('picker').open) return;
   if (e.key === 'ArrowRight') go(1);
   if (e.key === 'ArrowLeft') go(-1);
 });
