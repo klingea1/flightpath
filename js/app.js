@@ -8,6 +8,7 @@ import { buildPlaces } from './places.js';
 import { mountMap } from './mapcard.js';
 import { pack, unpack, deckHash, decodeDeck, hashPayload } from './share.js';
 import { initEffects } from './fx/index.js';
+import { SHARE_LIMIT, defaultSelection, atLimit, countLabel, actionLabel } from './picker.js';
 
 const $ = (id) => document.getElementById(id);
 // shared: the deck came from someone's link rather than a file.
@@ -293,41 +294,110 @@ function updateShareAll() {
   if (changed) fit();
   if (!last) return;
   const n = state.cards.length;
-  $('share-all').textContent = shareMode === 'share' ? `Share all ${n} cards` : `Download all ${n} cards`;
+  $('share-all').textContent = shareMode === 'share' ? 'Share cards…' : 'Download cards…';
   prepareAll();
 }
 
-async function shareAll() {
-  const btn = $('share-all');
-  const label = btn.textContent;
+// The picker: choose which cards to send. Share sheets (and Discord) take at
+// most 10 files, so share mode caps the ticks there. The share button waits
+// for every image, so the tap that shares never has to wait on a render.
+const pickerLimit = shareMode === 'share' ? SHARE_LIMIT : Infinity;
+let pickerUrls = [];
+let pickerReady = false;
+
+function pickedIndexes() {
+  return [...$('picker-grid').querySelectorAll('input:checked')].map((box) => Number(box.value));
+}
+
+function updatePicker() {
+  const picked = pickedIndexes();
+  const full = atLimit(picked, pickerLimit);
+  for (const box of $('picker-grid').querySelectorAll('input')) {
+    box.disabled = full && !box.checked;
+    box.closest('.picker-item').classList.toggle('disabled', box.disabled);
+  }
+  $('picker-count').textContent = countLabel(picked.length, pickerLimit);
+  const go = $('picker-go');
+  if (!pickerReady) return;
+  go.textContent = actionLabel(picked.length, shareMode === 'share');
+  go.disabled = picked.length === 0;
+}
+
+async function openPicker() {
+  const n = state.cards.length;
+  const ticked = new Set(defaultSelection(n, pickerLimit));
+  $('picker-title').textContent = shareMode === 'share' ? 'Pick cards to share' : 'Pick cards to download';
+  const grid = $('picker-grid');
+  grid.replaceChildren(...state.cards.map((_, i) => {
+    const item = document.createElement('label');
+    item.className = 'picker-item';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = i;
+    box.checked = ticked.has(i);
+    const img = document.createElement('img');
+    img.alt = '';
+    const name = document.createElement('span');
+    name.className = 'sr-only';
+    name.textContent = `Card ${i + 1} of ${n}`;
+    item.append(box, img, name);
+    return item;
+  }));
+  const go = $('picker-go');
+  go.disabled = true;
+  go.textContent = 'Getting cards ready\u2026';
+  pickerReady = false;
+  updatePicker();
+  $('picker').showModal();
+  grid.querySelector('input')?.focus();
   try {
     const files = await prepareAll();
-    if (shareMode === 'share' && navigator.canShare?.({ files })) {
-      await navigator.share({ files, title: `My ${state.year} Flight Path` });
-      return;
-    }
-    // Desktop: one download per card, spaced out so browsers don't drop any.
-    for (const f of files) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(f);
-      a.download = f.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    btn.textContent = 'Downloaded. Drag them into Discord';
-    setTimeout(() => { btn.textContent = label; }, 3000);
+    if (!$('picker').open) return;
+    pickerUrls = files.map((f) => URL.createObjectURL(f));
+    grid.querySelectorAll('img').forEach((img, i) => { img.src = pickerUrls[i]; });
+    pickerReady = true;
+    updatePicker();
   } catch (e) {
-    if (e.name === 'AbortError') return;
-    // The tap "expired" while images were still being made. They're ready now.
-    if (e.name === 'NotAllowedError') {
-      btn.textContent = 'Ready, tap again';
-      setTimeout(() => { btn.textContent = label; }, 3000);
-      return;
-    }
     console.error(e);
-    alert("Sorry, the cards couldn't be shared. You can still share them one at a time.");
+    go.textContent = "Sorry, the cards couldn't be made";
   }
+}
+
+async function sharePicked() {
+  // Off until this share or download is over, before anything awaits: a
+  // second tap would start a second share (and fall through to downloads).
+  const go = $('picker-go');
+  if (go.disabled) return;
+  go.disabled = true;
+  const picked = pickedIndexes();
+  const files = (await prepareAll()).filter((_, i) => picked.includes(i));
+  if (shareMode === 'share') {
+    try {
+      await navigator.share({ files, title: `My ${state.year} Flight Path` });
+      $('picker').close();
+      return;
+    } catch (e) {
+      // Closed the share sheet (keep the picks), or a share already running.
+      if (e.name === 'AbortError' || e.name === 'InvalidStateError') {
+        go.disabled = false;
+        return;
+      }
+      console.error(e);
+    }
+  }
+  // Desktop, or a share that failed: one download per card, spaced out so
+  // browsers don't drop any.
+  for (const f of files) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f);
+    a.download = f.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  $('picker').close();
+  $('share-all').textContent = 'Downloaded. Drag them into Discord';
+  setTimeout(updateShareAll, 3000);
 }
 
 function flash(text) {
@@ -507,7 +577,14 @@ $('share').textContent = SHARE_LABEL;
 $('download').hidden = shareMode === 'download';
 $('share').addEventListener('click', shareCard);
 $('download').addEventListener('click', downloadCard);
-$('share-all').addEventListener('click', shareAll);
+$('share-all').addEventListener('click', openPicker);
+$('picker-grid').addEventListener('change', updatePicker);
+$('picker-go').addEventListener('click', sharePicked);
+$('picker-cancel').addEventListener('click', () => $('picker').close());
+$('picker').addEventListener('close', () => {
+  pickerUrls.forEach((u) => URL.revokeObjectURL(u));
+  pickerUrls = [];
+});
 $('replay').addEventListener('click', () => {
   const ctl = state.cards[state.index].mapCtl;
   if (ctl) playMap(ctl);
@@ -520,7 +597,7 @@ $('stage').addEventListener('click', (e) => {
   go(e.clientX - r.left < r.width / 3 ? -1 : 1);
 });
 document.addEventListener('keydown', (e) => {
-  if ($('deck').hidden) return;
+  if ($('deck').hidden || $('picker').open) return;
   if (e.key === 'ArrowRight') go(1);
   if (e.key === 'ArrowLeft') go(-1);
 });

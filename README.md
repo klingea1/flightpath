@@ -16,8 +16,10 @@ there is no server, account, or database.
    image: click it, then paste into Discord. A download button is always
    there too. Cards are 1080x1350 (4:5), which displays well inline in
    Discord. Each card's image is made in the background once it's on
-   screen, so sharing is instant. The last card adds Share all, which sends
-   every card at once (or downloads them all on desktop).
+   screen, so sharing is instant. The last card adds Share cards…, which opens
+   a picker of every card. Tick up to 10 (the most a phone's share sheet and a
+   Discord message take) and share them at once; on desktop it downloads the
+   ticked cards, with no limit.
 4. To send the deck itself, tap Share deck. It makes a link that opens
    the same cards, ready to tap through, for anyone you send it to. See
    [Deck links](#deck-links).

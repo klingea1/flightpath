@@ -88,6 +88,18 @@
     </div>
   </main>
 
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="picker-body">
+      <h2 id="picker-title">Pick cards to share</h2>
+      <p id="picker-count" aria-live="polite"></p>
+      <div id="picker-grid" class="picker-grid"></div>
+      <div class="picker-actions">
+        <button id="picker-cancel" type="button" class="link-button">Cancel</button>
+        <button id="picker-go" type="button" disabled>Getting cards ready…</button>
+      </div>
+    </div>
+  </dialog>
+
   <canvas id="fx-overlay" aria-hidden="true"></canvas>
 
   <script src="vendor/html-to-image-1.11.11.js"></script>
