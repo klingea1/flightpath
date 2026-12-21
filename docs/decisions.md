@@ -73,3 +73,10 @@ Append-only. One entry per decision someone might later question or reverse.
 **Why:** the owner felt the thud was fine but disconnected from the deck. The map card just before the Summary builds the places that the flight path joins, so the transition should show that link.
 **How:** the card's own entrance now draws its dots at 850 ms and its arcs in turn from 1000 to 2600 ms (`PATH_TIMING` in `js/slides.js`), even with effects off. The map card records its pins' final positions (`card.pinSpots`). `js/fx/index.js` measures a frame after `onCard`, once the "Download all" row has moved the card.
 **Cost if wrong:** a year with hundreds of distinct arcs scribbles quickly. The tracer bird jumps between many short arcs within 1.4 s.
+
+## 2026-12-20 · Share all becomes a picker capped at 10
+
+**Decision:** the last card's "Share all N cards" opens a dialog to tick which cards to share, at most 10 in phone share mode (no limit on desktop downloads). By default it ticks the cover, the next 8 cards and the summary.
+**Why:** Chrome on Android rejects a share of more than 10 files with `NotAllowedError`, which the app read as an expired tap, so decks with more than 10 cards could never be shared at once. Discord also takes at most 10 attachments.
+**Rejected:** sharing in batches of 10 (the owner preferred choosing); falling back to downloads on phones (loses the share sheet).
+**Cost if wrong:** one more step to share, and a picker of up to 15 full-size thumbnails uses memory on low-end phones.
