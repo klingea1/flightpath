@@ -2,6 +2,8 @@
 
 Flight Path: your year of birding as shareable cards, built in the browser from your own eBird export. Made for the Kent County, Michigan channel on the statewide birding Discord.
 
+**Start here:** `docs/STATUS.md` (where things stand, next step) and `docs/decisions.md` (why things are the way they are).
+
 ## Stack
 - Plain HTML + ES modules, no build step, no runtime dependencies · JavaScript · npm (dev tooling only)
 - Hosting: GitHub Pages, published straight from `main` at `/` — https://klingea1.github.io/flightpath/
@@ -12,12 +14,12 @@ Flight Path: your year of birding as shareable cards, built in the browser from 
 - Card check: `node tools/check-cards.mjs <outDir> [export.csv]` (screenshots + contrast, needs Chrome or Edge; runs with effects off). `--fx` instead saves full-window shots with the hatch, flock and scenes on.
 - Test: `npm test` (`node --test`; CI runs it on Node 22 for PRs and pushes to `main`)
 - Install: not needed to run or test. `npm ci` only to rebuild map outlines with `tools/build-map.mjs`.
-- Deploy: merging or pushing to `main` deploys immediately. Always ask first, and go through a PR.
+- Deploy: merging or pushing to `main` deploys immediately. So merging a PR is the deploy: it follows the global deploy rule (`~/.claude/rules/deploy.md`), and changes always go through a PR.
 
 ## Structure
 - `README.md` documents every card, the module layout, and privacy rules. Read it before changing cards.
 - Card order and when each card appears: `buildCards` in `js/slides.js`.
-- `HANDOFF.md`: state as of 2026-10-14, open items (Muscovy Duck counting, December beta, design critique findings).
+- `HANDOFF.md`: history, the state as of 2026-10-14. Still useful for the detail behind open items (Muscovy Duck counting, December beta, design critique findings); `docs/STATUS.md` is current.
 - `vendor/` holds pinned copies of html-to-image 1.11.11, topojson-client 3.1.0 and an ogl 1.0.11 subset, loaded directly by the page.
 - `js/fx/`: the egg hatch, flock, per-card skies and sound. `app.js` talks only to `js/fx/index.js`. `?fx=off` turns it all off; `?scene=<name>` previews one scene on every card (names in `previewScene`, `js/fx/scenes.js`). Sounds are CC0 MP3s in `sounds/` (see `sounds/NOTICE.md`).
 
