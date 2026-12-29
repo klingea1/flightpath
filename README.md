@@ -125,6 +125,7 @@ on a laptop, using about 190 MB of memory.
 - `js/camera.js`: map projection, view fitting, and the smooth zoom-and-pan used between months
 - `js/unzip.js`: reads the CSV out of eBird's zip using the browser's built-in decompression
 - `js/share.js`: packs a deck into a link and opens one
+- `js/analytics.js`: Google Analytics on the live site only: visits and bare event names, with the deck stripped from the address
 - `js/app.js`: upload, navigation, PNG export, and deck links
 - `js/fx/`: the hatch, the flock and each card's scene (see [Hatch, flock and scenes](#hatch-flock-and-scenes)). `index.js` is the only part `app.js` uses.
 - `sounds/`: the effect sounds, CC0 MP3s; sources in `sounds/NOTICE.md`

@@ -9,8 +9,10 @@ import { mountMap } from './mapcard.js';
 import { pack, unpack, deckHash, decodeDeck, hashPayload } from './share.js';
 import { initEffects } from './fx/index.js';
 import { SHARE_LIMIT, defaultSelection, atLimit, countLabel, actionLabel } from './picker.js';
+import { createAnalytics } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);
+const track = createAnalytics(window, document);
 // shared: the deck came from someone's link rather than a file.
 const state = { rows: null, year: null, index: 0, cards: [], shared: false, packed: null };
 
@@ -21,7 +23,7 @@ function showError(msg) {
   $('error').hidden = !msg;
 }
 
-function load(text) {
+function load(text, event = 'deck_made') {
   try {
     state.rows = parseEbirdExport(text);
   } catch (e) {
@@ -41,6 +43,7 @@ function load(text) {
     $('upload').hidden = true;
     $('deck').hidden = false;
     render(stats);
+    track(event);
     // Focus lands on Next, so keyboard users can start paging right away.
     $('next').focus();
   });
@@ -374,6 +377,7 @@ async function sharePicked() {
   if (shareMode === 'share') {
     try {
       await navigator.share({ files, title: `My ${state.year} Flight Path` });
+      track('share_cards');
       $('picker').close();
       return;
     } catch (e) {
@@ -395,6 +399,7 @@ async function sharePicked() {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     await new Promise((r) => setTimeout(r, 250));
   }
+  track('share_cards');
   $('picker').close();
   $('share-all').textContent = 'Downloaded. Drag them into Discord';
   setTimeout(updateShareAll, 3000);
@@ -414,6 +419,7 @@ async function downloadCard() {
     a.href = URL.createObjectURL(blob);
     a.download = fileName();
     a.click();
+    track('share_card');
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   } catch (e) {
     console.error(e);
@@ -427,6 +433,7 @@ async function shareCard() {
     try {
       const blob = await cardImage(frame);
       await navigator.share({ files: [new File([blob], fileName(), { type: 'image/png' })], title: `My ${state.year} Flight Path` });
+      track('share_card');
     } catch (e) {
       if (e.name === 'AbortError') return; // closed the share sheet
       // The tap "expired" while the image was still being made. It's ready now.
@@ -438,6 +445,7 @@ async function shareCard() {
     try {
       // Handing ClipboardItem the pending image keeps the click's permission.
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardImage(frame) })]);
+      track('share_card');
       flash('Copied! Paste in Discord');
     } catch (e) {
       console.error(e);
@@ -493,7 +501,7 @@ $('demo').addEventListener('click', async () => {
   if (fx.busy) return;
   fx.unlock();
   const res = await fetch('samples/demo.csv');
-  load(await res.text());
+  load(await res.text(), 'demo_opened');
 });
 // Share this deck: a link that rebuilds these cards. Phones get the share
 // sheet; elsewhere the link is copied.
@@ -513,9 +521,11 @@ async function shareLink() {
   try {
     if (touchFirst && navigator.share) {
       await navigator.share({ url, title: `My ${state.year} Flight Path` });
+      track('share_link');
       return;
     }
     await navigator.clipboard.writeText(url);
+    track('share_link');
     flashLink('Link copied. Anyone with it can see these cards');
   } catch (e) {
     if (e.name === 'AbortError') return;
@@ -542,6 +552,7 @@ async function openSharedDeck() {
       $('gate').hidden = true;
       $('deck').hidden = false;
       renderDeck(deck);
+      track('shared_deck_opened');
       $('next').focus();
     });
   } catch (e) {
