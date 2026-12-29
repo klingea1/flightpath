@@ -80,3 +80,10 @@ Append-only. One entry per decision someone might later question or reverse.
 **Why:** Chrome on Android rejects a share of more than 10 files with `NotAllowedError`, which the app read as an expired tap, so decks with more than 10 cards could never be shared at once. Discord also takes at most 10 attachments.
 **Rejected:** sharing in batches of 10 (the owner preferred choosing); falling back to downloads on phones (loses the share sheet).
 **Cost if wrong:** one more step to share, and a picker of up to 15 full-size thumbnails uses memory on low-end phones.
+## 2026-12-29 · Google Analytics, with the deck kept out of it
+
+**Decision:** the live site loads GA4 (`G-C9E8BWZ3PB`) through `js/analytics.js`. It counts visits plus six bare event names: `deck_made`, `demo_opened`, `shared_deck_opened`, `share_card`, `share_cards`, `share_link`. The address sent to Google is stripped of the `#deck=…` part and of everything but `utm_` tags. Ad storage and personalization are denied. Nothing loads on localhost.
+**Why:** the owner wants to know whether anyone on the county Discord uses it. A deck link holds a whole deck, including ~10 km places, and Google's script can read it.
+**How:** `set` must come before the `js` command. This tag sends its page view as soon as it sees `js`, before reading config, so `page_location` and `send_page_view: false` in config were both ignored (checked in Chrome). Enhanced measurement and automatic user-provided data detection are off in GA and must stay off: they read addresses and page content by themselves.
+**Rejected:** the Tag Manager container (`GTM-T4G4TZQQ`; same automatic tracking, less control here); GoatCounter (lighter and cookie-free, but the owner asked for GA); a notice on the page (the owner has already told the group).
+**Cost if wrong:** a third-party script and cookie for every visitor. Removing it is `js/analytics.js` and the `track` calls in `js/app.js`.
